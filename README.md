@@ -290,6 +290,8 @@ optional third value for models whose cache reads aren't the usual 0.1× input:
 | `scripts/release.sh` | Signs, notarizes and staples a distributable DMG. |
 | `scripts/make-icon.sh` | Renders the AppIcon set from one square PNG. |
 | `scripts/enable-lid-mode.sh` | Installs the narrow sudoers rule for lid-closed mode. |
+| `DoubleShotTests/` | Unit tests for pricing, scanning, budget and the keep-awake decision. |
+| `specs/` | What the app is required to do, each requirement mapped to the test that proves it. |
 
 ### Accuracy details
 
@@ -349,6 +351,39 @@ The engine was ported from `claude_cost`'s `usage_cost.py` and checked against i
 30-day window: 22 of 24 active days matched to the cent. The two that didn't were the days
 with subagent activity, and the total difference equalled the subagent spend exactly —
 the only intended divergence.
+
+## Specs and tests
+
+Behaviour is specified before it is built, using
+[speckit-skills](https://github.com/jeremiahlukus/speckit-skills). Each spec in
+[`specs/`](specs/README.md) lists numbered requirements, and its Verification table maps
+every requirement to a named test:
+
+| Spec | Covers |
+|---|---|
+| [0001 · Cost metering](specs/0001-cost-metering/spec.md) | Rates, cache and fast-mode pricing, transcript scanning, dedup |
+| [0002 · Daily budget and alerts](specs/0002-budget-alerts/spec.md) | The shared budget file and threshold alerts |
+| [0003 · State-aware keep-awake](specs/0003-keep-awake/spec.md) | Reading Claude's state, the Auto decision, lid-closed mode |
+
+```bash
+xcodebuild -project DoubleShot.xcodeproj -scheme DoubleShot -destination 'platform=macOS' test CODE_SIGNING_ALLOWED=NO
+python3 .specify/scripts/check_verification.py    # every Verification row resolves to a real test
+```
+
+The tests are not hosted by the app — they compile the cost and decision sources
+directly — so running them never launches DoubleShot, takes a power assertion, or reads
+your real `~/.claude`. The checker fails if a requirement has no row or a named test no
+longer exists, so renaming a test without updating its spec breaks the build rather than
+leaving a row that still reads like proof.
+
+Seven requirements have no automated test and say why in their spec: the SwiftUI views,
+notification delivery, and the parts that take real power assertions or run `sudo pmset`.
+
+Changing behaviour means changing its spec in the same commit: `/speckit-specify` to add
+requirements, `/speckit-implement` to build them. The rules are in
+[`.specify/memory/constitution.md`](.specify/memory/constitution.md). A new model id is the
+common case — add its rate to `PricingTable.builtin` and to the list in
+`testEveryKnownTranscriptModelHasARate`.
 
 ## Cutting a release
 

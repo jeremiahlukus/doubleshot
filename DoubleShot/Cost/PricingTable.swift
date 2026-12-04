@@ -149,9 +149,9 @@ extension PricingTable {
     /// { "standard": { "claude-opus-5": [5.0, 25.0], "claude-opus-5-5": [4.0, 20.0, 0.2] },
     ///   "fast":     { "claude-opus-5": [10.0, 50.0] } }
     /// ```
-    static func load() -> PricingTable {
+    static func load(from url: URL = overrideURL) -> PricingTable {
         var table = builtin
-        guard let data = try? Data(contentsOf: overrideURL),
+        guard let data = try? Data(contentsOf: url),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return table }
 

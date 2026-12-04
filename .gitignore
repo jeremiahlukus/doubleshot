@@ -87,3 +87,8 @@ scratch/
 /lidtest
 /immediacy
 /state
+
+# ---- Spec-driven development -------------------------------------------------
+# Per-checkout working state: which spec the loop points at, and in-flight tasks.
+.specify/feature.json
+specs/*/tasks.md

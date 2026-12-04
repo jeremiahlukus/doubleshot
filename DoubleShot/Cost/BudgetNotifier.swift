@@ -44,17 +44,12 @@ final class BudgetNotifier {
         let day = Self.dayKey.string(from: Date())
         Defaults.pruneFiredThresholds(keeping: day)
 
-        let pct = cost / budget.dailyLimit * 100
-        var fired = Defaults.firedThresholds(on: day)
+        guard let result = budget.thresholdToAnnounce(
+            cost: cost, alreadyFired: Defaults.firedThresholds(on: day)
+        ) else { return }
 
-        // Only ever announce the highest threshold crossed, so a cold start that
-        // lands past 100% doesn't stack three notifications at once.
-        let crossed = budget.thresholds.filter { Double($0) <= pct && !fired.contains($0) }
-        guard let highest = crossed.max() else { return }
-
-        fired.formUnion(crossed)
-        Defaults.setFiredThresholds(fired, on: day)
-        deliver(threshold: highest, cost: cost, limit: budget.dailyLimit)
+        Defaults.setFiredThresholds(result.fired, on: day)
+        deliver(threshold: result.announce, cost: cost, limit: budget.dailyLimit)
     }
 
     private func deliver(threshold: Int, cost: Double, limit: Double) {

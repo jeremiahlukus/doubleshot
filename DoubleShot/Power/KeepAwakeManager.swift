@@ -144,12 +144,13 @@ final class KeepAwakeManager: ObservableObject {
                 return
             }
             let idle = Date().timeIntervalSince(last)
+            let shouldHold = activity.shouldHold(idle: idle, idleGrace: idleGrace, workingCap: workingCap)
 
             switch activity {
             case .working:
                 // A long tool call writes nothing while it runs, so elapsed silence says
                 // nothing about whether Claude is done — only the cap applies.
-                if idle > workingCap {
+                if !shouldHold {
                     statusDetail = "stalled \(Self.describe(idle)) — released"
                     release()
                 } else {
@@ -164,7 +165,7 @@ final class KeepAwakeManager: ObservableObject {
                 release()
 
             case .unknown:
-                if idle <= idleGrace {
+                if shouldHold {
                     statusDetail = "recent activity"
                     hold()
                 } else {

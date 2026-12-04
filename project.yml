@@ -32,3 +32,35 @@ targets:
         # Required for App Store submission; also what Finder groups the app under.
         LSApplicationCategoryType: public.app-category.developer-tools
         NSHumanReadableCopyright: "Copyright © 2026 Jeremiah Parrack. MIT licensed."
+  # Not hosted by the app: the tests compile the pure cost/decision sources directly,
+  # so running them never launches DoubleShot, takes a power assertion, or reads
+  # ~/.claude. Add a source file here when a spec needs it under test.
+  DoubleShotTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "13.0"
+    sources:
+      - path: DoubleShotTests
+      - path: DoubleShot/Cost/PricingTable.swift
+      - path: DoubleShot/Cost/UsageModels.swift
+      - path: DoubleShot/Cost/TranscriptScanner.swift
+      - path: DoubleShot/Cost/Budget.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jparrack.doubleshot.tests
+        GENERATE_INFOPLIST_FILE: true
+        SWIFT_VERSION: "5.0"
+schemes:
+  DoubleShot:
+    build:
+      targets:
+        DoubleShot: all
+        DoubleShotTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - DoubleShotTests
+    archive:
+      config: Release

@@ -16,7 +16,7 @@ struct Budget: Equatable {
             .appendingPathComponent(".claude/usage-budget.json")
     }
 
-    static func load() -> Budget {
+    static func load(from url: URL = Budget.url) -> Budget {
         var budget = Budget()
         guard let data = try? Data(contentsOf: url),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -32,9 +32,9 @@ struct Budget: Equatable {
         return budget
     }
 
-    func save() throws {
+    func save(to url: URL = Budget.url) throws {
         var root: [String: Any] = [:]
-        if let data = try? Data(contentsOf: Self.url),
+        if let data = try? Data(contentsOf: url),
            let existing = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
             root = existing
         }
@@ -42,11 +42,24 @@ struct Budget: Equatable {
         root["thresholds"] = thresholds
 
         try FileManager.default.createDirectory(
-            at: Self.url.deletingLastPathComponent(),
+            at: url.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
         let data = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys])
-        try data.write(to: Self.url, options: .atomic)
+        try data.write(to: url, options: .atomic)
+    }
+
+    /// Which threshold to announce for today's spend, given the ones already fired.
+    ///
+    /// Only the highest newly crossed threshold is announced, so a cold start that
+    /// lands past 100% doesn't stack three notifications at once; every crossed
+    /// threshold is still marked fired. Returns nil when nothing new was crossed.
+    func thresholdToAnnounce(cost: Double, alreadyFired: Set<Int>) -> (announce: Int, fired: Set<Int>)? {
+        guard dailyLimit > 0 else { return nil }
+        let pct = cost / dailyLimit * 100
+        let crossed = thresholds.filter { Double($0) <= pct && !alreadyFired.contains($0) }
+        guard let highest = crossed.max() else { return nil }
+        return (highest, alreadyFired.union(crossed))
     }
 
     /// Clamped to something a person could plausibly mean.

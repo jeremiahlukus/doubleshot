@@ -82,6 +82,19 @@ enum ClaudeActivity: Equatable {
     case waiting
     /// No transcripts, or nothing in the tail that carries state.
     case unknown
+
+    /// Whether Auto keep-awake should hold, `idle` seconds after the last transcript write.
+    ///
+    /// - working: silence says nothing while a tool runs, so only `workingCap` applies.
+    /// - waiting: never — the turn was handed back.
+    /// - unknown: fall back to a timeout, `idleGrace`.
+    func shouldHold(idle: TimeInterval, idleGrace: TimeInterval, workingCap: TimeInterval) -> Bool {
+        switch self {
+        case .working: return idle <= workingCap
+        case .waiting: return false
+        case .unknown: return idle <= idleGrace
+        }
+    }
 }
 
 /// One priced assistant response.
