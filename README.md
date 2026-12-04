@@ -306,7 +306,7 @@ These are the difference between a useful number and a wrong one:
 - **Cache reads** bill at 0.1× input.
 - **`input_tokens` is the uncached remainder only**, so total prompt size is
   `input_tokens + cache_creation + cache_read`. Reading only `input_tokens` undercounts badly.
-- **Fast mode** (`speed: "fast"`) bills at premium Opus rates and is priced separately.
+- **Fast mode** (`speed: "fast"`) bills at premium rates (2× standard) and is priced separately.
 - **Responses are deduplicated** by `(requestId, model, output_tokens)` — the same API
   response appears in several transcripts after resumed sessions, sidechains and
   compaction rewrites. A record with no id at all is never deduped away.
